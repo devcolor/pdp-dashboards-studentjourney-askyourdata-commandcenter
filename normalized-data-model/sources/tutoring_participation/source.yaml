@@ -1,0 +1,82 @@
+# The rules a college's tutoring file is checked against, in the source.yaml format the datathon
+# starter uses for its sources/ folder. An upload (Analyst Workspace › Data Uploads) is checked
+# against `columns` and `unique_key`, then loaded into the table named by `dataset`: Student_GUID
+# into student_id, every other column into the column of the same name
+# (server_application/app/services/uploads/).
+#
+# Accepted files are kept in data/colleges/<college>/internal/tutoring_participation/
+# (data/colleges/README.md), never committed. `mise run api:seed` uploads a synthetic one per college.
+
+dataset: tutoring_participation
+
+description: >
+  Which students took part in a college's tutoring program, by term. PDP's Analysis-Ready Files
+  don't carry this; colleges keep it in their own tutoring or student-success systems. Joined to
+  PDP, it answers questions such as "of students older than 24, how many completed gateway math
+  or English in year 1, tutored and not tutored?"
+
+owner: unassigned   # the person or squad vouching for this source once it's real, not synthetic
+trust_label: unverified   # the sample is synthetic, so it stays unverified
+
+sensitivity:
+  - pii
+note_on_sensitivity: >
+  Participation in a support program can single a student out in a small group. Any summary broken
+  out by a group smaller than 10 students must suppress the value, same as the shared
+  success-measures rule.
+
+grain: One row per student, per tutoring program, per term they took part.
+
+# The columns that make a row unique: a second row with the same values is refused, because the
+# student's sessions for that program and term would be ambiguous.
+unique_key: [Student_GUID, academic_year, academic_term, program_name]
+
+key_mapping:
+  file_key: Student_GUID
+  joins_to: student.student_id   # normalized-data-model/config/destination_schema.yaml
+  anonymization: >
+    The college fills Student_GUID with the same anonymized ID it writes into its PDP cohort and
+    course files: a keyed hash (HMAC-SHA256, first 32 hex characters) of its own student ID, made
+    with one secret key the college keeps and never changes. Nobody outside the college sees the
+    real ID, and the three files still join. 32 hex characters pass student_id's pattern rule.
+
+as_of_date: 2026-11-05   # the date this snapshot reflects
+
+file: data/colleges/<college>/internal/tutoring_participation/tutoring_participation.csv   # one per college
+
+# What an upload is checked against (server_application/app/services/uploads/checks.py):
+#   required: true      the column must be in the file, and no row may leave it blank
+#   type: integer       whole numbers only; `minimum` sets the lowest allowed
+#   pattern: '...'      a regular expression the whole value must match; `pattern_description`
+#                       says it in words, for the upload page and its messages
+#   allowed_values      the value must be one of these, exactly
+columns:
+  - name: Student_GUID
+    description: The anonymized student ID, the same value as in the college's PDP files.
+    required: true
+    pattern: '^[0-9A-Fa-f]{32}$'   # 32 hex characters, like a keyed hash cut to 32
+    pattern_description: 32 hex characters
+  - name: academic_year
+    description: Matches the cohort file's Cohort format, for example 2024-25.
+    required: true
+    pattern: '^\d{4}-\d{2}$'
+    pattern_description: a year like 2024-25
+  - name: academic_term
+    description: FALL, SPRING or SUMMER, matching Cohort_Term.
+    required: true
+    allowed_values: [FALL, SPRING, SUMMER]
+  - name: program_name
+    description: Which tutoring program the student took part in.
+    required: true
+    allowed_values: [Math Lab, Writing Center, Peer Tutoring]
+  - name: sessions_attended
+    description: Number of sessions the student attended that term, 1 or more.
+    required: true
+    type: integer
+    minimum: 1
+
+known_quality_notes:
+  - All values are made up. Participation is random, independent of outcomes, so any difference
+    between tutored and untutored students in the sample is noise by design, not an effect.
+  - About 1% of rows use a Student_GUID that isn't in the PDP files, to exercise the match rate.
+  - Some rows fall in a student's second year, to exercise the year-1 filter.

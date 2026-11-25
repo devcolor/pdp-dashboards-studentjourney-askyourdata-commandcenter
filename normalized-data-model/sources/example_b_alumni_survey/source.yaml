@@ -1,0 +1,108 @@
+# The rules Example College B's alumni survey file is checked against, in the same source.yaml format as
+# tutoring_participation. An upload (Analyst Workspace › Data Uploads) is checked against `columns`
+# and `unique_key`, then loaded into the table named by `dataset`: Student_GUID into student_id,
+# every other column into the column of the same name in lower case
+# (server_application/app/services/uploads/). The name starts with example_b_, so only Example College B
+# can upload it.
+#
+# Accepted files are kept in data/colleges/example_b/internal/example_b_alumni_survey/ (data/colleges/README.md), never committed.
+# `mise run api:college-samples` writes a synthetic one to upload by hand.
+#
+# What an upload is checked against (server_application/app/services/uploads/checks.py):
+#   required: true       the column must be in the file, and no row may leave it blank
+#   type                 text (the default), integer, decimal, date (YYYY-MM-DD) or datetime
+#                        (YYYY-MM-DDTHH:MM, the college's local time); `minimum` and `maximum` bound
+#                        a number
+#   pattern              a regular expression the whole value must match; `pattern_description`
+#                        says it in words
+#   allowed_values       the value must be one of these, exactly; with `separator`, a cell holds one
+#                        or more of them, separated by it, and is stored as given
+
+dataset: example_b_alumni_survey
+description: The alumni survey, linked to the student so it joins to outcomes.
+requested_by: Example College B, on the datathon's first day (Alumni (written like a 0))
+owner: unassigned
+trust_label: unverified
+sensitivity:
+- pii
+note_on_sensitivity: Any summary broken out by a group smaller than 10 students must suppress the value,
+  same as the shared success-measures rule.
+grain: One row per alumni response.
+unique_key:
+- response_id
+key_mapping:
+  file_key: Student_GUID
+  joins_to: student.student_id
+  anonymization: 'The same keyed hash as the college''s PDP files and tutoring_participation: HMAC-SHA256
+    of the college''s own student ID, first 32 hex characters, with the one secret key the college keeps.'
+as_of_date: '2026-11-10'
+file: data/colleges/example_b/internal/example_b_alumni_survey/example_b_alumni_survey.csv
+columns:
+- name: response_id
+  description: The survey's response ID.
+  required: true
+  pattern: ^EXB-AL-\d{5}$
+  pattern_description: EXB-AL- and 5 digits
+- name: Student_GUID
+  description: The anonymized student ID, the same value as in the college's PDP files.
+  required: true
+  pattern: ^[0-9A-Fa-f]{32}$
+  pattern_description: 32 hex characters
+- name: graduation_year
+  description: Academic year the respondent graduated.
+  required: false
+  pattern: ^\d{4}-\d{2}$
+  pattern_description: a year like 2024-25
+- name: submitted_date
+  description: When the response was submitted, YYYY-MM-DD.
+  required: true
+  type: date
+- name: likert_1
+  description: 'Likert item 1. Placeholder item: the college''s list gives its type but not its wording.
+    1 (low) to 5 (high).'
+  required: false
+  type: integer
+  allowed_values: &id001
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+- name: likert_2
+  description: 'Likert item 2. Placeholder item: the college''s list gives its type but not its wording.
+    1 (low) to 5 (high).'
+  required: false
+  type: integer
+  allowed_values: *id001
+- name: likert_3
+  description: 'Likert item 3. Placeholder item: the college''s list gives its type but not its wording.
+    1 (low) to 5 (high).'
+  required: false
+  type: integer
+  allowed_values: *id001
+- name: multichoice_1
+  description: Multiple-choice item. Options are placeholders. One or more of the options, separated by
+    semicolons.
+  required: false
+  allowed_values:
+  - Employed in field
+  - Employed outside field
+  - Continuing education
+  - Seeking work
+  - Other
+  separator: ;
+decisions:
+- '2026-11-10: carries the student ID, so alumni answers join to the student''s record and their grad
+  survey.'
+- '2026-11-10: the name starts with example_b_, so only Example College B can upload it. Each column is stored under its name in lower case, so analysts never quote it.'
+- '2026-11-10: every row records when and by whom it was uploaded (uploaded_at, uploaded_by), the same values as its upload''s log entry.'
+- '2026-11-10: loaded flat, as the college sends it: one row per response, one column per question, values stored as given and never scored. A long, one-row-per-answer view can be added later over the same table, with no re-upload.'
+- '2026-11-10: each Likert item is a whole number from 1 to 5, stored as a number.'
+- '2026-11-10: multichoice_1 can hold several options separated by semicolons. Each option is checked against the list, and the cell is stored as sent.'
+- '2026-11-10: submitted_date is checked as a real date (YYYY-MM-DD, never 2025-02-30) and stored as a date.'
+assumptions:
+- Sent a year after graduation; about 35% respond.
+open_questions: []
+known_quality_notes:
+- All values are made up, from the app's generated students. Patterns marked 'built in on purpose'
+  are there so the Student Journey has something to show; they aren't evidence of anything.

@@ -1,0 +1,33 @@
+# Build context for server_application/Dockerfile, which builds from the repository root:
+#   docker build -f server_application/Dockerfile .
+# The image needs server_application/, normalized-data-model/ and data/; everything else stays out.
+
+.git
+.github
+client_application
+scripts
+
+# Local environments, caches and databases
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/*.db
+
+# Secrets and local overrides never go into the image; the platform injects real values
+**/.env
+**/.env*.local
+
+# Generated on each run, not inputs
+server_application/data
+normalized-data-model/data/staging
+normalized-data-model/output
+normalized-data-model/logs/*
+!normalized-data-model/logs/.gitkeep
+
+# Not needed to serve or seed
+server_application/tests
+server_application/docs
+normalized-data-model/tests

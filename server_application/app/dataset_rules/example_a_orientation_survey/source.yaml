@@ -1,0 +1,120 @@
+# The rules Example College A's orientation survey file is checked against, in the same source.yaml format as
+# tutoring_participation. An upload (Analyst Workspace › Data Uploads) is checked against `columns`
+# and `unique_key`, then loaded into the table named by `dataset`: Student_GUID into student_id,
+# every other column into the column of the same name in lower case
+# (server_application/app/services/uploads/). The name starts with example_a_, so only Example College A
+# can upload it.
+#
+# Accepted files are kept in data/colleges/example_a/internal/example_a_orientation_survey/ (data/colleges/README.md), never committed.
+# `mise run api:college-samples` writes a synthetic one to upload by hand.
+#
+# What an upload is checked against (server_application/app/services/uploads/checks.py):
+#   required: true       the column must be in the file, and no row may leave it blank
+#   type                 text (the default), integer, decimal, date (YYYY-MM-DD) or datetime
+#                        (YYYY-MM-DDTHH:MM, the college's local time); `minimum` and `maximum` bound
+#                        a number
+#   pattern              a regular expression the whole value must match; `pattern_description`
+#                        says it in words
+#   allowed_values       the value must be one of these, exactly; with `separator`, a cell holds one
+#                        or more of them, separated by it, and is stored as given
+
+dataset: example_a_orientation_survey
+description: Orientation experience survey answers by student, given when a new cohort comes in.
+requested_by: Example College A, on the datathon's first day (the student orientation experience survey)
+owner: unassigned
+trust_label: unverified
+sensitivity:
+- pii
+note_on_sensitivity: Holds no demographics. Gender and the student's other details come from the student's
+  PDP record, through the student ID. Student Journey shows every group with its count, and no student ID
+  leaves the server.
+grain: One row per student. Orientation is given once, when the student's cohort comes in.
+unique_key:
+- Student_GUID
+key_mapping:
+  file_key: Student_GUID
+  joins_to: student.student_id
+  anonymization: 'The same keyed hash as the college''s PDP files and tutoring_participation: HMAC-SHA256
+    of the college''s own student ID, first 32 hex characters, with the one secret key the college keeps.'
+as_of_date: '2026-11-10'
+file: data/colleges/example_a/internal/example_a_orientation_survey/example_a_orientation_survey.csv
+columns:
+- name: Student_GUID
+  description: The anonymized student ID, the same value as in the college's PDP files.
+  required: true
+  pattern: ^[0-9A-Fa-f]{32}$
+  pattern_description: 32 hex characters
+- name: academic_year
+  description: When the survey was given. Matches the cohort file's Cohort format, for example 2024-25.
+  required: true
+  pattern: ^\d{4}-\d{2}$
+  pattern_description: a year like 2024-25
+- name: academic_term
+  description: When the survey was given. FALL, SPRING or SUMMER, matching Cohort_Term.
+  required: true
+  allowed_values:
+  - FALL
+  - SPRING
+  - SUMMER
+- name: submitted_date
+  description: When the response was submitted, YYYY-MM-DD.
+  required: false
+  type: date
+- name: orientation_experience
+  description: '"Orientation Experience", from 1 (low) to 10 (high). Wording to confirm with the college.'
+  required: false
+  type: integer
+  minimum: 1
+  maximum: 10
+- name: information_valuable
+  description: '"Information valuable", from 1 (low) to 10 (high). Wording to confirm with the college.'
+  required: false
+  type: integer
+  minimum: 1
+  maximum: 10
+- name: other_thing_to_see
+  description: '"Other thing you''d like to see", free text. Stored, never shown on Student Journey.'
+  required: false
+- name: resources_used
+  description: '"Resources they use". One or more of the options, separated by semicolons. The options
+    are eleven of the needs from Example College A''s needs assessment, all but Barriers, which isn''t one of
+    the survey''s options, until the college gives its own.'
+  required: false
+  allowed_values:
+  - Elder support / family support
+  - Housing
+  - Childcare
+  - Mental health support
+  - Food
+  - Heat / energy
+  - Transportation
+  - Medical
+  - Grief / cultural support
+  - Trauma-informed care
+  - Technology needs
+  separator: ;
+- name: met_faculty_advisor
+  description: '"Have you met your faculty advisor?" The student''s answer, Y or N. Advisors answer nothing.'
+  required: false
+  allowed_values:
+  - Y
+  - N
+decisions:
+- '2026-11-10: the name starts with example_a_, so only Example College A can upload it. Each column is stored under its name in lower case, so analysts never quote it.'
+- '2026-11-10: every row records when and by whom it was uploaded (uploaded_at, uploaded_by), the same values as its upload''s log entry.'
+- '2026-11-10: one row per student: orientation is given only when a new cohort comes in, so a second row for a student is an error.'
+- '2026-11-10: no gender, age, race and ethnicity, GPA, name or email. Student Journey takes a student''s details from PDP, through the student ID.'
+- '2026-11-10: the two ratings are whole numbers from 1 to 10, stored as numbers.'
+- '2026-11-10: resources_used can hold several options separated by semicolons. Each option is checked against the list, and the cell is stored as sent.'
+assumptions:
+- Only students answer. The advisor question is the student saying whether they have met theirs.
+- New cohorts come in only in fall, so the sample file has fall responses only. The checks still accept
+  spring and summer.
+- 'Built in on purpose: students who say they have met their faculty advisor come back the next fall more
+  often, so the Student Journey has a pattern to show. It is not evidence of anything.'
+open_questions:
+- The exact wording of each question.
+- Whether the college's own list of resources differs from its needs-assessment list.
+known_quality_notes:
+- All values are made up, from the app's generated students. Patterns marked 'built in on purpose'
+  are there so the Student Journey has something to show; they aren't evidence of anything.

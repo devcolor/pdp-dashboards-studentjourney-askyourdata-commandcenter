@@ -1,0 +1,126 @@
+# The rules Example College A's class attendance file is checked against, in the same source.yaml format as
+# tutoring_participation. An upload (Analyst Workspace › Data Uploads) is checked against `columns`
+# and `unique_key`, then loaded into the table named by `dataset`: Student_GUID into student_id,
+# every other column into the column of the same name in lower case
+# (server_application/app/services/uploads/). The name starts with example_a_, so only Example College A
+# can upload it.
+#
+# Accepted files are kept in data/colleges/example_a/internal/example_a_class_attendance/ (data/colleges/README.md), never committed.
+# `mise run api:college-samples` writes a synthetic one to upload by hand.
+#
+# What an upload is checked against (server_application/app/services/uploads/checks.py):
+#   required: true       the column must be in the file, and no row may leave it blank
+#   type                 text (the default), integer, decimal, date (YYYY-MM-DD) or datetime
+#                        (YYYY-MM-DDTHH:MM, the college's local time); `minimum` and `maximum` bound
+#                        a number
+#   pattern              a regular expression the whole value must match; `pattern_description`
+#                        says it in words
+#   allowed_values       the value must be one of these, exactly; with `separator`, a cell holds one
+#                        or more of them, separated by it, and is stored as given
+
+dataset: example_a_class_attendance
+description: Class attendance by meeting, for early alerts.
+requested_by: Example College A, on the datathon's first day (Attendance)
+owner: unassigned
+trust_label: unverified
+sensitivity:
+- pii
+note_on_sensitivity: Any summary broken out by a group smaller than 10 students must suppress the value,
+  same as the shared success-measures rule.
+grain: One row per student, per class section, per meeting. A meeting is its date and its meeting_number,
+  so a section that meets twice in a day has two.
+unique_key:
+- Student_GUID
+- Course_Prefix
+- Course_Number
+- Section_ID
+- class_date
+- meeting_number
+key_mapping:
+  file_key: Student_GUID
+  joins_to: student.student_id
+  anonymization: 'The same keyed hash as the college''s PDP files and tutoring_participation: HMAC-SHA256
+    of the college''s own student ID, first 32 hex characters, with the one secret key the college keeps.'
+as_of_date: '2026-11-10'
+file: data/colleges/example_a/internal/example_a_class_attendance/example_a_class_attendance.csv
+columns:
+- name: Student_GUID
+  description: The anonymized student ID, the same value as in the college's PDP files.
+  required: true
+  pattern: ^[0-9A-Fa-f]{32}$
+  pattern_description: 32 hex characters
+- name: academic_year
+  description: Matches the cohort file's Cohort format, for example 2024-25.
+  required: true
+  pattern: ^\d{4}-\d{2}$
+  pattern_description: a year like 2024-25
+- name: academic_term
+  description: FALL, SPRING or SUMMER, matching Cohort_Term.
+  required: true
+  allowed_values:
+  - FALL
+  - SPRING
+  - SUMMER
+- name: Course_Prefix
+  description: The course's prefix, as in the PDP course file, for example MATH.
+  required: true
+  pattern: ^[A-Z]{3,4}$
+  pattern_description: 3 or 4 capital letters, like MATH
+- name: Course_Number
+  description: The course's number, as in the PDP course file, for example 1100.
+  required: true
+  pattern: ^\d{4}$
+  pattern_description: 4 digits, like 1100
+- name: Section_ID
+  description: The class section, as in the PDP course file.
+  required: true
+  pattern: ^\d{2}$
+  pattern_description: 2 digits, like 02
+- name: Instructor_ID
+  description: The class's instructor.
+  required: true
+  pattern: ^EXA-I\d{3}$
+  pattern_description: EXA-I and 3 digits
+- name: class_date
+  description: The meeting date, YYYY-MM-DD.
+  required: true
+  type: date
+- name: meeting_number
+  description: Which of the section's meetings that date this is, counting from 1. Two rows on one date
+    are two meetings only if their numbers differ.
+  required: true
+  type: integer
+  minimum: 1
+- name: attendance_status
+  description: Present or Absent. Example College A's export has no Excused, so a file with it is refused.
+  required: true
+  allowed_values:
+  - Present
+  - Absent
+- name: last_date_of_attendance
+  description: The student's last Present date in this class. Blank if never present.
+  required: false
+  type: date
+decisions:
+- '2026-11-10: the name starts with example_a_, so only Example College A can upload it. Each column is stored under its name in lower case, so analysts never quote it.'
+- '2026-11-10: every row records when and by whom it was uploaded (uploaded_at, uploaded_by), the same values as its upload''s log entry.'
+- '2026-11-10: Class_ID is replaced by Course_Prefix, Course_Number and Section_ID, the columns PDP''s own course file uses, so attendance joins to grades with no cutting up of a class code. Prefix and number together are the course.'
+- '2026-11-10: the grain is course, section, class meeting and student. A meeting is class_date plus meeting_number, which counts the section''s meetings that date from 1. The file carries it, because only the college knows whether two rows on one day are two meetings or one row sent twice.'
+- '2026-11-10: section_id and instructor_id are stored, but the analyst view leaves them out, so results can''t be read by section or instructor until who may see them is decided.'
+- '2026-11-10: class_date and last_date_of_attendance is checked as a real date (YYYY-MM-DD, never 2025-02-30) and stored as a date.'
+- '2026-11-10: attendance_status is Present or Absent. Example College A''s export has no Excused meetings, so Excused is refused rather than stored.'
+- '2026-11-10: the export comes from the college''s student system, and online classes take attendance too.'
+assumptions:
+- Classes are each student's courses from the PDP course file, so attendance joins to grades. Classes
+  meet twice a week through the term.
+- 'Built in on purpose, not evidence of anything: about one class in five starts the term with poor
+  attendance (under 80% of meetings in its first third), and about 40% of those recover in the middle
+  third. Recovered classes pass about 70% of the time, against about 20% for those that stay poor;
+  good starts that stay good pass about 90%. A student who didn''t pass has stopped coming by the last
+  third.'
+- last_date_of_attendance repeats on every row of the student's class.
+- A section meets at most once a day, so meeting_number is always 1 in the sample.
+open_questions: []
+known_quality_notes:
+- All values are made up, from the app's generated students. Patterns marked 'built in on purpose'
+  are there so the Student Journey has something to show; they aren't evidence of anything.

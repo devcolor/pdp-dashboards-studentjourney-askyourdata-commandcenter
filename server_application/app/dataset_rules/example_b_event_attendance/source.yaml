@@ -1,0 +1,114 @@
+# The rules Example College B's event attendance file is checked against, in the same source.yaml format as
+# tutoring_participation. An upload (Analyst Workspace › Data Uploads) is checked against `columns`
+# and `unique_key`, then loaded into the table named by `dataset`: Student_GUID into student_id,
+# every other column into the column of the same name in lower case
+# (server_application/app/services/uploads/). The name starts with example_b_, so only Example College B
+# can upload it.
+#
+# Accepted files are kept in data/colleges/example_b/internal/example_b_event_attendance/ (data/colleges/README.md), never committed.
+# `mise run api:college-samples` writes a synthetic one to upload by hand.
+#
+# What an upload is checked against (server_application/app/services/uploads/checks.py):
+#   required: true       the column must be in the file, and no row may leave it blank
+#   type                 text (the default), integer, decimal, date (YYYY-MM-DD) or datetime
+#                        (YYYY-MM-DDTHH:MM, the college's local time); `minimum` and `maximum` bound
+#                        a number
+#   pattern              a regular expression the whole value must match; `pattern_description`
+#                        says it in words
+#   allowed_values       the value must be one of these, exactly; with `separator`, a cell holds one
+#                        or more of them, separated by it, and is stored as given
+
+dataset: example_b_event_attendance
+description: 'Attendance at events: co-curricular activities and clubs, and career prep, told apart by
+  event_category.'
+requested_by: Example College B, on the datathon's first day (Activities / clubs (co-curricular)
+  and red 4)
+owner: unassigned
+trust_label: unverified
+sensitivity:
+- pii
+note_on_sensitivity: Any summary broken out by a group smaller than 10 students must suppress the value,
+  same as the shared success-measures rule.
+grain: One row per student per event attended.
+unique_key:
+- Student_GUID
+- event_name
+- event_date
+key_mapping:
+  file_key: Student_GUID
+  joins_to: student.student_id
+  anonymization: 'The same keyed hash as the college''s PDP files and tutoring_participation: HMAC-SHA256
+    of the college''s own student ID, first 32 hex characters, with the one secret key the college keeps.'
+as_of_date: '2026-11-10'
+file: data/colleges/example_b/internal/example_b_event_attendance/example_b_event_attendance.csv
+columns:
+- name: Student_GUID
+  description: The anonymized student ID, the same value as in the college's PDP files.
+  required: true
+  pattern: ^[0-9A-Fa-f]{32}$
+  pattern_description: 32 hex characters
+- name: event_name
+  description: The event (EVENT on the college's list).
+  required: true
+  pattern: ^.{1,120}$
+  pattern_description: up to 120 characters
+- name: event_date
+  description: The event date (DATE on the college's list), YYYY-MM-DD.
+  required: true
+  type: date
+- name: academic_year
+  description: Matches the cohort file's Cohort format, for example 2024-25.
+  required: true
+  pattern: ^\d{4}-\d{2}$
+  pattern_description: a year like 2024-25
+- name: academic_term
+  description: FALL, SPRING or SUMMER, matching Cohort_Term.
+  required: true
+  allowed_values:
+  - FALL
+  - SPRING
+  - SUMMER
+- name: event_category
+  description: 'Which kind of event it is: ACTIVITY (activities and clubs) or CAREER_PREP (career prep).'
+  required: true
+  allowed_values:
+  - ACTIVITY
+  - CAREER_PREP
+- name: event_type
+  description: 'TYPE on the college''s activities list, EVENT TYPE on its career-prep list. Activity types:
+    CAREER, SOCIAL, ATHLETIC, CLUB, OTHER. Career-prep types: RESUME, INTERVIEW, CAREER FAIR, OTHER.'
+  required: true
+  allowed_values:
+  - ATHLETIC
+  - CAREER
+  - CAREER FAIR
+  - CLUB
+  - INTERVIEW
+  - OTHER
+  - RESUME
+  - SOCIAL
+decisions:
+- '2026-11-10: activities and career prep are one table, viewed separately. They have the same shape,
+  and CAREER is already an activity type.'
+- '2026-11-10: the name starts with example_b_, so only Example College B can upload it. Each column is stored under its name in lower case, so analysts never quote it.'
+- '2026-11-10: every row records when and by whom it was uploaded (uploaded_at, uploaded_by), the same values as its upload''s log entry.'
+- '2026-11-10: event_date is checked as a real date (YYYY-MM-DD, never 2025-02-30) and stored as a date.'
+- '2026-11-10: event_name is checked to be at most 120 characters, the length its table column holds, so a longer name fails the check instead of the load.'
+assumptions:
+- 'Built in on purpose, not evidence: about 80% of students attend an activity in their first year, rising
+  from about 75% of the 2020 cohort to about 85% of 2025. Next-year retention rises with first-year activities
+  (about 38% with none, 52% with 1 or 2, 65% with 3 to 5, 68% with 6 or more), then levels off.'
+- 'Built in on purpose: students at a club in their first year are retained about 10 points more than students
+  at none; students at an athletic activity about 8 points less, the only type below; social, career and other
+  activities are about level.'
+- 'Built in on purpose: full-time students take part more and attend more activities than part-time students.'
+- After the first year, students who persist attend more events.
+- Career prep is mostly second-year students and later; few in their first term.
+open_questions:
+- Which system records attendance (sign-in sheets, card swipes)?
+- Is a CAREER activity the same thing as a career-prep event, or should one of them go?
+- Do workplace learning (internships, apprenticeships) and community engagement, listed under career prep
+  on the college's list, belong here?
+known_quality_notes:
+- All values are made up, from the app's generated students. Patterns marked 'built in on purpose'
+  are there so the Student Journey has something to show; they aren't evidence of anything.

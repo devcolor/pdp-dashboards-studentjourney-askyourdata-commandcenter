@@ -1,0 +1,32 @@
+# Settings for Student Journey's "Orientation experience" view, Example College A's orientation survey
+# (normalized-data-model/sources/example_a_orientation_survey/). Edit this file to change them; no code
+# change is needed. The API reads it when it starts, and won't start if it's wrong, saying why
+# (app/services/orientation_settings.py).
+
+# The groups the two 1-to-10 ratings are put in, lowest first. Together they must cover 1 to 10,
+# with no gap and no overlap. Any number of bands works.
+bands:
+  - label: "1 to 4"
+    lowest: 1
+    highest: 4
+  - label: "5 to 7"
+    lowest: 5
+    highest: 7
+  - label: "8 to 10"
+    lowest: 8
+    highest: 10
+
+# "Resources they use": each value as the file stores it, then the words the page shows for it.
+# A stored value missing here shows as stored.
+resource_labels:
+  Elder support / family support: Elder / family support
+  Housing: Housing
+  Childcare: Childcare
+  Mental health support: Mental health support
+  Food: Food
+  Heat / energy: Heat / energy
+  Transportation: Transportation
+  Medical: Medical
+  Grief / cultural support: Grief / cultural support
+  Trauma-informed care: Trauma-informed care
+  Technology needs: Technology needs

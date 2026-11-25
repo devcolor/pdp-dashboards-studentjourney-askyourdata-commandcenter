@@ -1,0 +1,168 @@
+# PR gate: lint, type-check, build and test every part of the monorepo.
+# Make `ci-ok` the one required check in branch protection; it passes only when every job does.
+name: pr-build-job
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  UV_LOCKED: "1" # every uv command fails if uv.lock is out of date, instead of rewriting it
+
+jobs:
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: client_application
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5 # bun, python and uv at the versions in mise.toml
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.bun/install/cache
+            client_application/.next/cache
+          key: client-${{ runner.os }}-${{ hashFiles('client_application/bun.lock') }}-${{ hashFiles('client_application/src/**') }}
+          restore-keys: client-${{ runner.os }}-${{ hashFiles('client_application/bun.lock') }}-
+      - run: bun install --frozen-lockfile
+      - run: bun run --bun lint
+      - run: bun run --bun typecheck
+      - run: bun run --bun format:check
+      - run: bun test
+      - run: bun run --bun build
+
+  server-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: pgvector/pgvector:pg18 # the image in docker-compose.yml
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres # throwaway container, reachable only from this job
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Migrations and the drift check run on `ci`; tests/conftest.py creates and uses pdp_kit_test.
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/ci
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/pdp_kit_test
+    defaults:
+      run:
+        working-directory: server_application
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ hashFiles('server_application/uv.lock') }}
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: Migrations apply and match the models
+        # `upgrade head` also fails if there is more than one head.
+        run: uv run alembic upgrade head && uv run alembic check
+      - run: uv run pytest
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-postgres-pipeline-logs
+          path: normalized-data-model/logs/
+          if-no-files-found: ignore
+
+  server-sqlite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_ON_SQLITE: "true" # same as mise run api:test-sqlite
+    defaults:
+      run:
+        working-directory: server_application
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ hashFiles('server_application/uv.lock') }}
+      - run: uv sync
+      - run: uv run pytest
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-sqlite-pipeline-logs
+          path: normalized-data-model/logs/
+          if-no-files-found: ignore
+
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pdp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pdp_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Each PostgreSQL test creates and drops its own pdp_test_<hex> schema in this database.
+      PDP_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/pdp_test
+      PDP_REQUIRE_POSTGRES: "1" # a PostgreSQL test that skips fails instead (normalized-data-model/conftest.py)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ hashFiles('server_application/uv.lock') }}
+      - run: uv sync --project server_application
+      - name: data/raw/ matches data/manifest.json
+        run: mise run data:check
+      - name: Normalized data model tests
+        run: mise run data:test
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pipeline-logs
+          path: normalized-data-model/logs/
+          if-no-files-found: ignore
+
+  ci-ok:
+    if: always()
+    needs: [client, server-postgres, server-sqlite, pipeline]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = "success" ] || exit 1
+          done

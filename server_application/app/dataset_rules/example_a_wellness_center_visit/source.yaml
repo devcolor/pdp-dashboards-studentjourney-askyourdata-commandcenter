@@ -1,0 +1,179 @@
+# The rules Example College A's wellness center visit file is checked against, in the same source.yaml format as
+# tutoring_participation. An upload (Analyst Workspace › Data Uploads) is checked against `columns`
+# and `unique_key`, then loaded into the table named by `dataset`: Student_GUID into student_id,
+# every other column into the column of the same name in lower case
+# (server_application/app/services/uploads/). The name starts with example_a_, so only Example College A
+# can upload it.
+#
+# Accepted files are kept in data/colleges/example_a/internal/example_a_wellness_center_visit/ (data/colleges/README.md), never committed.
+# `mise run api:college-samples` writes a synthetic one to upload by hand.
+#
+# What an upload is checked against (server_application/app/services/uploads/checks.py):
+#   required: true       the column must be in the file, and no row may leave it blank
+#   type                 text (the default), integer, decimal, date (YYYY-MM-DD) or datetime
+#                        (YYYY-MM-DDTHH:MM, the college's local time); `minimum` and `maximum` bound
+#                        a number
+#   pattern              a regular expression the whole value must match; `pattern_description`
+#                        says it in words
+#   allowed_values       the value must be one of these, exactly; with `separator`, a cell holds one
+#                        or more of them, separated by it, and is stored as given
+
+dataset: example_a_wellness_center_visit
+description: Visits to the wellness center and the help given at each.
+requested_by: Example College A, on the datathon's first day (Wellness center (Talking circles))
+owner: unassigned
+trust_label: unverified
+sensitivity:
+- pii
+note_on_sensitivity: Any summary broken out by a group smaller than 10 students must suppress the value,
+  same as the shared success-measures rule.
+grain: One row per visit (the college's list has a timestamp).
+unique_key:
+- visit_id
+key_mapping:
+  file_key: Student_GUID
+  joins_to: student.student_id
+  anonymization: 'The same keyed hash as the college''s PDP files and tutoring_participation: HMAC-SHA256
+    of the college''s own student ID, first 32 hex characters, with the one secret key the college keeps.'
+as_of_date: '2026-11-10'
+file: data/colleges/example_a/internal/example_a_wellness_center_visit/example_a_wellness_center_visit.csv
+columns:
+- name: visit_id
+  description: The visit's ID. Not on the college's list; added so two visits at the same minute stay
+    apart.
+  required: true
+  pattern: ^EXA-WV-\d{6}$
+  pattern_description: EXA-WV- and 6 digits
+- name: Student_GUID
+  description: The anonymized student ID, the same value as in the college's PDP files.
+  required: true
+  pattern: ^[0-9A-Fa-f]{32}$
+  pattern_description: 32 hex characters
+- name: visit_timestamp
+  description: When the visit happened, YYYY-MM-DDTHH:MM.
+  required: true
+  type: datetime
+- name: academic_year
+  description: Matches the cohort file's Cohort format, for example 2024-25.
+  required: true
+  pattern: ^\d{4}-\d{2}$
+  pattern_description: a year like 2024-25
+- name: academic_term
+  description: FALL, SPRING or SUMMER, matching Cohort_Term.
+  required: true
+  allowed_values:
+  - FALL
+  - SPRING
+  - SUMMER
+- name: has_transportation
+  description: The student has transportation at this visit. Y or N.
+  required: true
+  allowed_values:
+  - Y
+  - N
+- name: needs_transportation
+  description: 'The student needs transportation at this visit. Separate from has_transportation: a student
+    can have it and still need it. Y or N.'
+  required: true
+  allowed_values:
+  - Y
+  - N
+- name: has_housing
+  description: The student has housing at this visit. Y or N.
+  required: true
+  allowed_values:
+  - Y
+  - N
+- name: needs_housing
+  description: 'The student needs housing at this visit. Separate from has_housing: a student can have
+    it and still need it. Y or N.'
+  required: true
+  allowed_values:
+  - Y
+  - N
+- name: has_talking_circles
+  description: The student has talking circles at this visit. Y or N.
+  required: true
+  allowed_values:
+  - Y
+  - N
+- name: needs_talking_circles
+  description: 'The student needs talking circles at this visit. Separate from has_talking_circles: a
+    student can have it and still need it. Y or N.'
+  required: true
+  allowed_values:
+  - Y
+  - N
+- name: has_free_store
+  description: The student has the free store at this visit. Y or N.
+  required: true
+  allowed_values:
+  - Y
+  - N
+- name: needs_free_store
+  description: 'The student needs the free store at this visit. Separate from has_free_store: a student
+    can have it and still need it. Y or N.'
+  required: true
+  allowed_values:
+  - Y
+  - N
+- name: has_gas_card
+  description: The student has a gas card at this visit. Y or N.
+  required: true
+  allowed_values:
+  - Y
+  - N
+- name: needs_gas_card
+  description: 'The student needs a gas card at this visit. Separate from has_gas_card: a student can
+    have it and still need it. Y or N.'
+  required: true
+  allowed_values:
+  - Y
+  - N
+- name: gas_card_amount
+  description: Gas card value in dollars, 30 or 60. Blank when has_gas_card is N.
+  required: false
+  allowed_values:
+  - 30
+  - 60
+  type: integer
+- name: activity
+  description: What the visit was for. Options are placeholders.
+  required: false
+  allowed_values:
+  - Talking circle
+  - Drop-in visit
+  - Workshop
+  - Free store
+  - Referral
+- name: resources_used
+  description: Resources used at the visit. Options are placeholders. One or more of the options, separated
+    by semicolons.
+  required: false
+  allowed_values:
+  - Talking circle
+  - Free store
+  - Gas card
+  - Transportation
+  - Housing help
+  - Counseling referral
+  - Food
+  separator: ;
+decisions:
+- '2026-11-10: ''have / need'' is two separate yes/no columns per support, has_ and needs_. A student
+  can have housing and still need it, for social or safety reasons.'
+- '2026-11-10: the name starts with example_a_, so only Example College A can upload it. Each column is stored under its name in lower case, so analysts never quote it.'
+- '2026-11-10: every row records when and by whom it was uploaded (uploaded_at, uploaded_by), the same values as its upload''s log entry.'
+- '2026-11-10: Y/N answers stay text, Y or N, as PDP''s own files write them.'
+- '2026-11-10: visit_timestamp is checked as a real date and time (YYYY-MM-DDTHH:MM, the college''s local time, no time zone) and stored as a timestamp.'
+- '2026-11-10: gas_card_amount is a whole number, stored as a number.'
+- '2026-11-10: resources_used can hold several options separated by semicolons. Each option is checked against the list, and the cell is stored as sent.'
+assumptions:
+- Gas card is split into has/needs and an amount.
+- Students with more needs in the needs assessment visit more often.
+- 'Built in on purpose: about a quarter of students who have housing still need it. Not evidence of anything.'
+open_questions:
+- Which system records visits?
+known_quality_notes:
+- All values are made up, from the app's generated students. Patterns marked 'built in on purpose'
+  are there so the Student Journey has something to show; they aren't evidence of anything.
