@@ -1,0 +1,31 @@
+# Settings for Student Journey's "Activities" view, Example College B's event attendance
+# (normalized-data-model/sources/example_b_event_attendance/). Edit this file to change them; no code
+# change is needed. The API reads it when it starts, and won't start if it's wrong, saying why
+# (app/services/activity_settings.py).
+
+# The groups a student's first-year activity count is put in, fewest first. Together they must
+# start at 0 and cover every count, with no gap and no overlap. The last band leaves out `highest`,
+# so it holds every count from its lowest up; only the last may. Any number of bands works.
+# Keep labels short: the charts are half the page wide, and long labels overlap on their axes.
+bands:
+  - label: "None"
+    lowest: 0
+    highest: 0
+  - label: "1–2"
+    lowest: 1
+    highest: 2
+  - label: "3–5"
+    lowest: 3
+    highest: 5
+  - label: "6+"
+    lowest: 6
+
+# Activity types: each value as the file stores it, then the words the page shows for it. Every
+# activity type the file allows (ATHLETIC, CAREER, CLUB, OTHER, SOCIAL) needs a label, and nothing
+# else may have one.
+type_labels:
+  CLUB: Clubs
+  ATHLETIC: Athletics
+  SOCIAL: Social
+  CAREER: Career
+  OTHER: Other

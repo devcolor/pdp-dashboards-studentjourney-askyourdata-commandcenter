@@ -1,0 +1,786 @@
+{
+  "$comment": "The source of this dictionary. The Markdown and column_lookup.csv are made from it: edit this, then run `mise run data:dictionaries`. Definitions are PDP's words; a field with a source describes a column of our synthetic data PDP's text doesn't.",
+  "id": "course",
+  "title": "Course-Level Analysis-Ready File Data Dictionary",
+  "publisher": "PDP (Postsecondary Data Partnership), National Student Clearinghouse",
+  "about": "One row per course a student took: the course, the term, and the grade.",
+  "markdown": "arf_course_data_dictionary.md",
+  "our_file": "data/raw/pdp_course_data.csv",
+  "fields": [
+    {
+      "name": "First Name",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Student’s first name in the submission file."
+        }
+      ],
+      "columns": [],
+      "identifies_student": true
+    },
+    {
+      "name": "Middle Name",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Student’s middle name or first initial of middle name in the submission file."
+        }
+      ],
+      "columns": [],
+      "identifies_student": true
+    },
+    {
+      "name": "Last Name",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Student’s last name in the submission file."
+        }
+      ],
+      "columns": [],
+      "identifies_student": true
+    },
+    {
+      "name": "SSN",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Student’s Social Security number in the submission file."
+        }
+      ],
+      "columns": [],
+      "identifies_student": true
+    },
+    {
+      "name": "Date of Birth",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Student’s date of birth in the submission file in YYYYMMDD format."
+        }
+      ],
+      "columns": [],
+      "identifies_student": true
+    },
+    {
+      "name": "Student ID",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Institutionally supplied student ID number in the submission file."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Student_GUID",
+          "note": "De-identified student ID in this synthetic data. Stands in for the dictionary's Student ID, which is not included. Join the cohort and course files on Student_GUID + Cohort, not Student_GUID alone (2 students appear in two cohorts)."
+        }
+      ],
+      "identifies_student": true
+    },
+    {
+      "name": "Student Age",
+      "definition": [
+        {
+          "type": "text",
+          "text": "A student’s age is calculated as: Term Start Date of the institution term listed for the designated fall term in the cohort year minus Date of Birth divided 365.25 and rounded to the nearest whole number."
+        },
+        {
+          "type": "list",
+          "items": [
+            "20 and younger",
+            "> 20-24",
+            "> 24"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Student_Age"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Race",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Student’s race in the submission file."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Nonresident Alien",
+            "American Indian or Alaska Native",
+            "Asian",
+            "Black or African American",
+            "Native Hawaiian or Other Pacific Islander",
+            "White",
+            "Hispanic",
+            "Two or more races",
+            "Unknown or missing"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Race"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Ethnicity",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Ethnicity Ethnicity Student’s ethnicity in the submission file."
+        },
+        {
+          "type": "list",
+          "items": [
+            "UK = Unknown",
+            "H = Hispanic",
+            "N = Not Hispanic"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Ethnicity"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Gender",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Student gender reported to the PDP. If gender was not reported to the PDP, it is imported from data reported to the Clearinghouse’s enrollment reporting service. If gender was not reported to the PDP or enrollment reporting, it is imputed using methods developed by the Research Center. If gender is reported as *Unknown*, not reported to PDP or enrollment reporting, and cannot be imputed, the value will be *Unknown*."
+        },
+        {
+          "type": "list",
+          "items": [
+            "M = Male",
+            "F = Female",
+            "P = Prefer not to specify",
+            "X = Nonbinary, intersex, and gender-nonconforming",
+            "UK = Unknown"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Gender"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Institution ID",
+      "definition": [
+        {
+          "type": "text",
+          "text": "The institution’s ID (currently only OPEID) 8-digit OPEID"
+        }
+      ],
+      "columns": [],
+      "identifies_student": false
+    },
+    {
+      "name": "Cohort",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Academic year in which the student first enrolled in at least one course in YYYY-YY format. Must match the Cohort value in the course data file. Must be 2 consecutive years between 2000 and today. Example: 2019-20"
+        }
+      ],
+      "columns": [
+        {
+          "name": "Cohort"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Cohort Term",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Term student first enrolled in at least one course."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Fall",
+            "Winter",
+            "Spring",
+            "Summer"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Cohort_Term"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Academic Year",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Academic year in which the student was enrolled in the course in YYYY–YY format."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Academic_Year"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Academic Term",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Academic term in which the student was enrolled in the course."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Fall",
+            "Winter",
+            "Spring",
+            "Summer"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Academic_Term"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Course Prefix",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Course prefix in the submission file. Course prefix as it appears in your institution’s catalog. For example, ENG 101 Composition I = ENG. Can include: period, hyphen, underscore, ampersand"
+        }
+      ],
+      "columns": [
+        {
+          "name": "Course_Prefix"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Course Number",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Course number in the submission file. Course number as it appears in your institution’s catalog. For example, ENG 101 Composition I = 101. Can include: period, hyphen, underscore, ampersand"
+        }
+      ],
+      "columns": [
+        {
+          "name": "Course_Number"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Section ID",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Section ID in the submission file. Section ID as it appears in your institution’s catalog. If not available, enter Missing. Can include: period, hyphen, underscore, ampersand"
+        }
+      ],
+      "columns": [
+        {
+          "name": "Section_ID"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Course Name",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Course name in the submission file. Course name as it appears in your institution’s catalog. For example, ENG 101 Composition I = Composition I."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Course_Name"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Course CIP",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Appropriate Course CIP Code. See [https://nces.ed.gov/ipeds/cipcode](https://nces.ed.gov/ipeds/cipcode) for a list of valid codes. Left blank if a code is not available."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Course_CIP"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Course Type",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Type of course."
+        },
+        {
+          "type": "list",
+          "items": [
+            "CU = College‐level, undergraduate (credit towards certificate, associate’s, or bachelor’s degree)",
+            "CG = College level, graduate (credit towards graduate degree)",
+            "CC = College developmental, remedial or preparatory credit towards credential completion requirements",
+            "CD = College developmental, remedial or preparatory credits not applicable towards credential completion requirements",
+            "EL = ESL (non‐credit adult basic skills courses supported by WIA Title II)",
+            "AB = Adult basic education",
+            "GE = Adult secondary education/GED",
+            "NC = Non‐credit vocational (courses that lead to an occupational certificate, industry certificate, or other type of credential)",
+            "O = Other"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Course_Type"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Math or English Gateway",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Whether the course is considered a Math or English Gateway."
+        },
+        {
+          "type": "list",
+          "items": [
+            "M = Math",
+            "E = English",
+            "N = N/A"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Math_or_English_Gateway"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Co-requisite Course",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Whether or not this course was a co-requisite, which enrolls students in developmental (remedial) education and college‐level courses in the same subject at the same time."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Y = Yes",
+            "N = No"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Co_requisite_Course"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Course Begin Date",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Date the student began enrollment in the course (not the registration date) in YYYYMMDD format."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Course_Begin_Date"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Course End Date",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Date the student ended enrollment in the course in YYYYMMDD format."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Course_End_Date"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Grade",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Grade the student earned for the course in the submission file. Student’s grade for the term on a 4‐point scale. If a numeric grade did not apply to the course, one of the following values may appear:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "P = Pass",
+            "F = Fail",
+            "I = Incomplete",
+            "W = Withdraw",
+            "A = Audit",
+            "M = Missing",
+            "O = Other"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Grade"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Number of Credits Attempted",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Attempted Number of credits the student attempted in the course. Should be a number between 0-20."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Number_of_Credits_Attempted"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Number of Credits Earned",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Number of credits the student earned for the course. Should be a number between 0-20; cannot be greater than number of credits attempted"
+        }
+      ],
+      "columns": [
+        {
+          "name": "Number_of_Credits_Earned"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Delivery Method",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Describes how the course was administered between teacher and student."
+        },
+        {
+          "type": "list",
+          "items": [
+            "F = Face-to-face",
+            "O = Online",
+            "H = Hybrid"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Left blank if the course was delivered by another method."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Delivery_Method"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Core Course",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Course is part of core competency/general education courses at the institution."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Y = Yes",
+            "N = No"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Left blank if not applicable."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Core_Course"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Core Course Type",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Type of core competency. Required if Core Course = Y. Can be up to 20 characters. For example, core course type for “Introduction to Art 101” is “Humanities.”"
+        }
+      ],
+      "columns": [
+        {
+          "name": "Core_Course_Type"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Core Competency Completed",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Student completed the core/general education course."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Y = Core requirements evaluated and satisfied",
+            "N = Core requirements evaluated but not satisfied"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Core_Competency_Completed"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Enrollment Record at Other Institution(s)",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Whether or not the student was enrolled at another institution at the same time as this course or during this academic term (if a course record is not available)."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Y = Yes",
+            "N = No"
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "Enrolled_at_Other_Institution_s_"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Credential Engine Identifier",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Course credential registry number or Credential Transparency Identifier (CTID). Serves as the primary unique identifier for all major objects in the Credential Registry and follows a standard format."
+        },
+        {
+          "type": "text",
+          "text": "**Note:** This field is optional for data submission. If not submitted by the data provider, it will not appear in the analysis-ready file."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Credential_Engine_Identifier"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Course Instructor Employment Status",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Employment status of the course instructor reported when the student was established in the cohort (can be updated by the data submitter)."
+        },
+        {
+          "type": "list",
+          "items": [
+            "PT = Instructor is employed part time",
+            "FT = Instructor is employed full time"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "**Note:** This field is optional for data submission. If not submitted by the data provider, it will not appear in the analysis-ready file."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Course_Instructor_Employment_Sta"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Course Instructor Rank",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Academic rank of the course instructor reported when the student was established in the cohort (can be updated by the data submitter)."
+        },
+        {
+          "type": "list",
+          "items": [
+            "1 = Instructor",
+            "2 = Lecturer",
+            "3 = Senior Lecturer",
+            "4 = Assistant Professor",
+            "5 = Associate Professor",
+            "6 = Professor",
+            "7 = Other"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "**Note:** This field is optional for data submission. If not submitted by the data provider, it will not appear in the analysis-ready file."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Course_Instructor_Rank"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Enrollment Record at Other Institution(s) OPEID(s)",
+      "definition": [
+        {
+          "type": "text",
+          "text": "OPEID or OPEIDs where student was enrolled at the same time as this course or during this academic term. If enrolled in multiple other institutions, values will be pipe ( | ) delimited. Field will be blank if no other enrollments."
+        }
+      ],
+      "columns": [],
+      "identifies_student": false
+    },
+    {
+      "name": "Enrollment Record at Other Institution(s) STATE(s)",
+      "definition": [
+        {
+          "type": "text",
+          "text": "State or states where student was enrolled at the same time as this course or during this academic term. If enrolled in multiple other institutions, values will be pipe ( | ) delimited in the same order as the OPEID list. Field will be blank if no other enrollments."
+        }
+      ],
+      "columns": [
+        {
+          "name": "S_Enrollment_Record_at_other"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Enrollment Record at Other Institution(s) CARNEGIE(s)",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Carnegie classification or classifications where student was enrolled at the same time as this course or during this academic term. If enrolled in multiple other institutions, values will be pipe ( | ) delimited in the same order as the OPEID list. Field will be blank if no other enrollments."
+        }
+      ],
+      "columns": [
+        {
+          "name": "C_Enrollment_Record_at_other"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Enrollment Record at Other Institution(s) LOCALE(s)",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Locale or locales where student was enrolled at the same time as this course or during this academic term. If enrolled in multiple other institutions, values will be pipe (|) delimited in the same order as the OPEID list. Field will be blank if no other enrollments."
+        },
+        {
+          "type": "text",
+          "text": "**LOCALE Values:** *Urban* includes *City Large, City Midsize,* and *City Small* from IPEDS. *Suburb* includes *Suburb Large, Suburb Midsize,* and *Suburb Small* from IPEDS. *Town/Rural* includes *Town Fringe, Town Distant, Town Remote, Rural Fringe, Rural Distant,* and *Rural Remote* from IPEDS."
+        }
+      ],
+      "columns": [
+        {
+          "name": "L_Enrollment_Record_at_other"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "Term Program of Study",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Student’s program of study based on major CIP code reported by the cohort institution for the specific term in which this course was taken."
+        }
+      ],
+      "columns": [
+        {
+          "name": "Term_Program_of_Study"
+        }
+      ],
+      "identifies_student": false
+    },
+    {
+      "name": "researchid",
+      "definition": [
+        {
+          "type": "text",
+          "text": "Not in the data dictionary. Has one value on every row of this file: course2026atd."
+        }
+      ],
+      "columns": [
+        {
+          "name": "researchid"
+        }
+      ],
+      "identifies_student": false,
+      "source": "our_data"
+    }
+  ]
+}

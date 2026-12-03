@@ -1,0 +1,71 @@
+[project]
+name = "server-application"
+version = "0.1.0"
+description = "FastAPI backend for the PDP starter kit"
+authors = [
+    { name = "Kisha Mavryck Richardson" },
+    { name = "Farron Rucker" },
+    { name = "Filmon Habtay" },
+    { name = "Ope Osunkoya" },
+]
+requires-python = ">=3.14"
+dependencies = [
+    "aiosqlite>=0.22.1",
+    "alembic>=1.20.1",
+    "anthropic>=2.12.0",
+    "argon2-cffi>=25.1.0",
+    "asyncpg>=0.32.0",
+    "fastapi[standard]>=0.165.0",
+    "httpx>=0.28.1",
+    "pgvector>=0.5.1",
+    "polars>=2.1.0",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.3",
+    "pyjwt>=2.15.1",
+    "pyyaml>=6.0.4",
+    "sqlalchemy[asyncio]>=2.1.9",
+]
+
+[dependency-groups]
+dev = [
+    "pandas>=3.1.1",
+    "pyarrow>=26.0.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+
+[tool.alembic]
+script_location = "%(here)s/alembic"
+# Date-prefixed filenames so migrations sort chronologically in the editor.
+file_template = "%%(year)d_%%(month).2d_%%(day).2d_%%(hour).2d%%(minute).2d-%%(rev)s_%%(slug)s"
+prepend_sys_path = ["."]
+truncate_slug_length = 40
+
+# Format and lint every newly generated migration.
+[[tool.alembic.post_write_hooks]]
+name = "ruff_format"
+type = "module"
+module = "ruff"
+options = "format REVISION_SCRIPT_FILENAME"
+
+[[tool.alembic.post_write_hooks]]
+name = "ruff_check"
+type = "module"
+module = "ruff"
+options = "check --fix REVISION_SCRIPT_FILENAME"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
+
+[tool.ruff.lint.per-file-ignores]
+# Migration template imports op/sa/pgvector up front so hand-written migrations can use them.
+"alembic/versions/*" = ["F401"]

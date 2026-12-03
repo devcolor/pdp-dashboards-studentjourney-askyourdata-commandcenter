@@ -1,0 +1,58 @@
+# OS / editors
+.DS_Store
+# Local screenshots: not committed
+.screenshots/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Environment files: real values stay local; templates and placeholders are committed
+.env
+.env*.local
+
+# Next.js (client_application)
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Python (server_application)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+# SQLite databases (an instance can choose SQLite instead of PostgreSQL)
+*.db
+
+# Logs
+*.log
+
+# Personal mise overrides (e.g. AUTO_MIGRATE=false)
+mise.local.toml
+
+
+# Data model validation runs: local audit records, not committed
+normalized-data-model/logs/*
+!normalized-data-model/logs/.gitkeep
+
+# Data model staging area: each run's mapped, fixed and validated tables, local records, not committed
+normalized-data-model/data/staging/
+
+# Data model loader: the SQLite database and table files it writes, not committed
+normalized-data-model/output/
+
+# PDP-shaped files built for a load: every college's rows, rebuilt on each seed
+server_application/data/
+
+# Colleges' uploaded data (data/colleges/README.md): student records, never committed. Only the
+# README and the empty folders' .gitkeep files are. data/raw/ (the datathon's synthetic files) is
+# separate and stays as is.
+data/colleges/**
+!data/colleges/**/
+!data/colleges/**/README.md
+!data/colleges/**/.gitkeep

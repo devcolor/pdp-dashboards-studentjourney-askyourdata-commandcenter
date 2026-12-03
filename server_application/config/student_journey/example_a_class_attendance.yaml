@@ -1,0 +1,45 @@
+# Settings for Student Journey's "Class attendance and grades" view, which joins Example College A's class
+# attendance to PDP course grades. Edit this file to change them; no code change is needed. The API
+# reads it when it starts, and won't start if it's wrong, saying why
+# (app/services/attendance_settings.py).
+
+# The groups a class's attendance rate is put in, lowest first, in whole percent. Together they
+# must cover 0 to 100, with no gap and no overlap. Any number of bands works.
+# A rate is turned into a whole percent by rounding down: 89.9% counts as 89, so it falls in
+# "80–89%", and only full attendance counts as 100.
+bands:
+  - label: "0–49%"
+    lowest: 0
+    highest: 49
+  - label: "50–69%"
+    lowest: 50
+    highest: 69
+  - label: "70–79%"
+    lowest: 70
+    highest: 79
+  - label: "80–89%"
+    lowest: 80
+    highest: 89
+  - label: "90–100%"
+    lowest: 90
+    highest: 100
+
+# Two stretches of each class's term, in percent of the term from its first day (0) to its last
+# (100). Each must sit within 0 to 100, start before it ends, and not overlap the other; one ending
+# where the other starts is fine.
+# The first third, when the course's foundations are taught.
+first_window:
+  start: 0
+  end: 33
+# The middle third.
+middle_window:
+  start: 33
+  end: 67
+
+# The attendance rate, in percent, at or above which a stretch of the term counts as good
+# attendance. Must be within 0 to 100.
+good_attendance: 80
+
+# The lowest number grade on PDP's 4-point scale that passes. Must be within 0 to 4.
+# 1.7 is a C-: Example College A passes A to C, C- included; a D+ is 1.3 and fails.
+pass_mark: 1.7

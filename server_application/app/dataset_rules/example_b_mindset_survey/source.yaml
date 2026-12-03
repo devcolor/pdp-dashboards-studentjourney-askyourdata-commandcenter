@@ -1,0 +1,90 @@
+# The rules Example College B's mindset survey file is checked against, in the same source.yaml format as
+# tutoring_participation. An upload (Analyst Workspace › Data Uploads) is checked against `columns`
+# and `unique_key`, then loaded into the table named by `dataset`: Student_GUID into student_id,
+# every other column into the column of the same name in lower case
+# (server_application/app/services/uploads/). The name starts with example_b_, so only Example College B
+# can upload it.
+#
+# Accepted files are kept in data/colleges/example_b/internal/example_b_mindset_survey/ (data/colleges/README.md), never committed.
+# `mise run api:college-samples` writes a synthetic one to upload by hand.
+#
+# What an upload is checked against (server_application/app/services/uploads/checks.py):
+#   required: true       the column must be in the file, and no row may leave it blank
+#   type                 text (the default), integer, decimal, date (YYYY-MM-DD) or datetime
+#                        (YYYY-MM-DDTHH:MM, the college's local time); `minimum` and `maximum` bound
+#                        a number
+#   pattern              a regular expression the whole value must match; `pattern_description`
+#                        says it in words
+#   allowed_values       the value must be one of these, exactly; with `separator`, a cell holds one
+#                        or more of them, separated by it, and is stored as given
+
+dataset: example_b_mindset_survey
+description: A mindset survey before and after a year of events, to see whether events shift mindset.
+requested_by: Example College B, on the datathon's first day (Impact of events on mindset
+  (Tutoring))
+owner: unassigned
+trust_label: unverified
+sensitivity:
+- pii
+note_on_sensitivity: Any summary broken out by a group smaller than 10 students must suppress the value,
+  same as the shared success-measures rule.
+grain: One row per student per year per administration (pre or post).
+unique_key:
+- Student_GUID
+- academic_year
+- administration
+key_mapping:
+  file_key: Student_GUID
+  joins_to: student.student_id
+  anonymization: 'The same keyed hash as the college''s PDP files and tutoring_participation: HMAC-SHA256
+    of the college''s own student ID, first 32 hex characters, with the one secret key the college keeps.'
+as_of_date: '2026-11-10'
+file: data/colleges/example_b/internal/example_b_mindset_survey/example_b_mindset_survey.csv
+columns:
+- name: Student_GUID
+  description: The anonymized student ID, the same value as in the college's PDP files.
+  required: true
+  pattern: ^[0-9A-Fa-f]{32}$
+  pattern_description: 32 hex characters
+- name: academic_year
+  description: Matches the cohort file's Cohort format, for example 2024-25.
+  required: true
+  pattern: ^\d{4}-\d{2}$
+  pattern_description: a year like 2024-25
+- name: administration
+  description: PRE (start of fall) or POST (end of spring).
+  required: true
+  allowed_values:
+  - PRE
+  - POST
+- name: submitted_date
+  description: When the response was submitted, YYYY-MM-DD.
+  required: true
+  type: date
+- name: mindset_score
+  description: Mindset score, 1.00 to 5.00.
+  required: true
+  type: decimal
+  minimum: 1
+  maximum: 5
+  pattern: ^\d\.\d{2}$
+  pattern_description: two decimal places, like 3.75
+decisions:
+- '2026-11-10: how to model survey data in general, including this one, is its own spec item, possibly
+  with tooling that uses a large language model to interpret free-text and unstructured answers. This
+  flat pre/post shape is a placeholder until then.'
+- '2026-11-10: the name starts with example_b_, so only Example College B can upload it. Each column is stored under its name in lower case, so analysts never quote it.'
+- '2026-11-10: every row records when and by whom it was uploaded (uploaded_at, uploaded_by), the same values as its upload''s log entry.'
+- '2026-11-10: loaded flat, as the college sends it: one row per response, one column per question, values stored as given and never scored. A long, one-row-per-answer view can be added later over the same table, with no re-upload.'
+- '2026-11-10: mindset_score is a number from 1.00 to 5.00, stored as a number. A pattern alone would let 5.99 through.'
+- '2026-11-10: submitted_date is checked as a real date (YYYY-MM-DD, never 2025-02-30) and stored as a date.'
+assumptions:
+- The college's list writes only STU_ID. The pre/post shape is our inference from the title 'Impact of
+  events on mindset' and the circled mindset score in the belonging survey (example_b_belonging_survey).
+- 'Built in on purpose: the pre-to-post gain grows with events attended that year.'
+open_questions:
+- Is this its own survey, or item 2's mindset score over time?
+- Where does tutoring (on the board) fit?
+known_quality_notes:
+- All values are made up, from the app's generated students. Patterns marked 'built in on purpose'
+  are there so the Student Journey has something to show; they aren't evidence of anything.

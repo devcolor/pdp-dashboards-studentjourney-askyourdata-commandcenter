@@ -1,0 +1,24 @@
+# Every measure and grouping id the chart catalog has ever had (app/services/chart_catalog.py).
+# Append only: insights store these ids, so one is never removed. Retire it instead (retired=True).
+# A test fails when an id here is missing from the catalog.
+measure retention
+measure persistence
+measure stopped_out
+measure gateway_math
+measure gateway_english
+measure credit_completion
+measure share
+measure students
+grouping cohort_year
+grouping cohort_term
+grouping enrollment_type
+grouping enrollment_intensity
+grouping gender
+grouping race_ethnicity
+grouping age_group
+grouping first_generation
+grouping course_modality
+grouping tutored
+grouping gateway_math_year_1
+grouping gateway_english_year_1
+grouping credits_12_year_1
